@@ -2,6 +2,14 @@
 
 All notable changes to Chroma Flow are listed here. Versions follow `versionName` in `app/build.gradle.kts`.
 
+## [1.3.6] - 2026-12-01
+
+Chroma Flow is now on Google Play for everyone (2 December 2026).
+
+### Added
+- **Update available**: when a newer version is out, Chroma Flow says so on opening and installs it with Google Play's own update screen.
+- **Settings > Updates** shows your version and checks for updates any time.
+
 ## [1.3.5] - 2026-11-17
 
 ### Added
