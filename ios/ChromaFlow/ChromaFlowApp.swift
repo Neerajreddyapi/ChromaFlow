@@ -4,10 +4,13 @@ import SwiftUI
 /// (app/src/main/assets/index.html, copied in at build time), full screen in a web view.
 @main
 struct ChromaFlowApp: App {
+    @ObservedObject private var lock = PlayLock.shared
+
     var body: some Scene {
         WindowGroup {
             FluidView()
                 .ignoresSafeArea()
+                .defersSystemGestures(on: lock.locked ? .all : [])
                 .statusBarHidden(true)
                 .persistentSystemOverlays(.hidden)
                 .preferredColorScheme(.dark)

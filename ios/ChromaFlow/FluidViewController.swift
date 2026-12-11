@@ -21,7 +21,8 @@ final class FluidViewController: UIViewController, WKNavigationDelegate, WKScrip
             window.ChromaNativeMenu = true;
             window.ChromaVersion = "\(version)";
             window.ChromaAndroid = {
-              setPlaying: function (on) { window.webkit.messageHandlers.chroma.postMessage({ playing: !!on }); }
+              setPlaying: function (on) { window.webkit.messageHandlers.chroma.postMessage({ playing: !!on }); },
+              setLocked: function (on) { window.webkit.messageHandlers.chroma.postMessage({ locked: !!on }); }
             };
             """, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         // Follow the phone's text size (Settings > Display & Brightness > Text Size), like Android.
@@ -97,14 +98,17 @@ final class FluidViewController: UIViewController, WKNavigationDelegate, WKScrip
     }
 
     @objc private func edgeSwipe(_ g: UIScreenEdgePanGestureRecognizer) {
-        guard g.state == .ended, g.translation(in: view).x > 60 else { return }
+        guard g.state == .ended, g.translation(in: view).x > 60, !PlayLock.shared.locked else { return }
         if menu.showSettings { menu.showSettings = false; return }
         web.evaluateJavaScript("window.chromaBack && window.chromaBack()", completionHandler: nil)
     }
 
     // Keep the screen awake while playing, like the Android app.
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard let body = message.body as? [String: Any], let playing = body["playing"] as? Bool else { return }
+        guard let body = message.body as? [String: Any] else { return }
+        // Lock while playing: our edge swipe is ignored and the home bar needs two swipes.
+        if let locked = body["locked"] as? Bool { PlayLock.shared.locked = locked; return }
+        guard let playing = body["playing"] as? Bool else { return }
         UIApplication.shared.isIdleTimerDisabled = playing
         showMenu(!playing)
     }
@@ -185,4 +189,11 @@ private final class WeakMessageHandler: NSObject, WKScriptMessageHandler {
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
         target?.userContentController(c, didReceive: m)
     }
+}
+
+/// Whether play is locked (the page's lock button). SwiftUI defers the system's edge gestures
+/// while it's on, so a single swipe on the home bar doesn't leave the app.
+final class PlayLock: ObservableObject {
+    static let shared = PlayLock()
+    @Published var locked = false
 }

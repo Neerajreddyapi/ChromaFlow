@@ -220,6 +220,25 @@ public class MainActivity extends Activity {
     }
 
     private class Bridge {
+        /**
+         * Lock while playing: pins the screen (Android's screen pinning), so the Home and recents
+         * gestures can't leave the app; the page ignores Back while locked. Android may ask
+         * "Pin app?" the first time. Unlocking unpins.
+         */
+        @JavascriptInterface
+        public void setLocked(boolean on) {
+            runOnUiThread(() -> {
+                try {
+                    android.app.ActivityManager am = getSystemService(android.app.ActivityManager.class);
+                    boolean pinned = am != null && am.getLockTaskModeState() != android.app.ActivityManager.LOCK_TASK_MODE_NONE;
+                    if (on && !pinned) startLockTask();
+                    else if (!on && pinned) stopLockTask();
+                } catch (Exception ignored) {
+                    // Pinning is turned off on this phone, or it was already unpinned.
+                }
+            });
+        }
+
         /** The installed version, e.g. "1.3.5". */
         @JavascriptInterface
         public String appVersion() { return Updates.version(MainActivity.this); }

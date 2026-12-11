@@ -152,6 +152,11 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;heigh
 
 .playhint{position:fixed;z-index:4;left:50%;bottom:calc(40px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);padding:10px 18px;border-radius:999px;background:rgba(17,19,29,.8);border:1px solid var(--line);font-size:14px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .6s}
 .playhint.on{opacity:1}
+.play-ctl{position:fixed;z-index:6;top:calc(14px + env(safe-area-inset-top,0px));right:calc(14px + env(safe-area-inset-right,0px));display:flex;gap:10px;transition:opacity .6s}
+.play-ctl.faint{opacity:.28}
+.play-ctl button{width:44px;height:44px;display:grid;place-items:center;padding:0;border-radius:50%;border:1px solid var(--line);background:rgba(17,19,29,.78);color:var(--fg);cursor:pointer}
+.play-ctl button svg{width:20px;height:20px}
+.play-ctl button.on{background:var(--fg);color:var(--void)}
 
 button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .nogl{position:fixed;inset:0;z-index:9;display:grid;place-items:center;padding:24px;box-sizing:border-box;text-align:center;background:var(--void)}
@@ -394,6 +399,10 @@ html.native #menu,html.native #playbar,html.native #settings,html.native .upd-ba
 <div class="toast" id="toast" role="status"></div>
 <div class="upd-bar" id="upd-bar" role="status" hidden><span>Update available</span><button type="button" class="go" id="upd-go">Update</button><button type="button" class="later" id="upd-later">Later</button></div>
 <div class="playhint" id="playhint">Swipe back to return to the menu</div>
+<div class="play-ctl" id="play-ctl" hidden>
+  <button type="button" id="pc-lock" aria-label="Lock the screen"></button>
+  <button type="button" id="pc-exit" aria-label="Exit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+</div>
 
 <div class="nogl" id="nogl" hidden><p><b>Can't start the fluid</b>This phone's browser engine didn't give us WebGL with half-float textures. Update "Android System WebView" from the Play Store and try again.</p></div>
 
@@ -1953,8 +1962,37 @@ if (updAndroid || updIOS) {
 
 /* ---------- Screens ---------- */
 const menu = $('menu'), playbar = $('playbar'), playhint = $('playhint');
+/* ---------- Lock and Exit while playing ---------- */
+// Two small buttons in the corner: clear when play starts, faint after a moment.
+// Lock stops swipes from leaving: Back is ignored, Android pins the screen (Home blocked) and
+// iPhone needs two swipes on the home bar. Unlock (or Exit) and Back/Home work again.
+const playCtl = $('play-ctl'), pcLock = $('pc-lock');
+const LOCK_ICON = {
+  off: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg>',
+  on: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+};
+let locked = false, ctlTimer = 0;
+function ctlBright() {
+  playCtl.classList.remove('faint');
+  clearTimeout(ctlTimer);
+  ctlTimer = setTimeout(() => playCtl.classList.add('faint'), 1600);
+}
+function setLocked(on, quiet) {
+  locked = on;
+  pcLock.innerHTML = LOCK_ICON[on ? 'on' : 'off'];
+  pcLock.classList.toggle('on', on);
+  pcLock.setAttribute('aria-label', on ? 'Unlock the screen' : 'Lock the screen');
+  if (bridge && bridge.setLocked) bridge.setLocked(on);
+  if (!quiet) toast(on ? 'Locked. Swipes won\u2019t leave. Tap the lock to unlock.' : 'Unlocked');
+}
+setLocked(false, true);
+pcLock.addEventListener('click', () => { setLocked(!locked); ctlBright(); });
+$('pc-exit').addEventListener('click', () => { if (locked) setLocked(false, true); showMenu(); });
+
 function startPlay() {
   playing = true;
+  playCtl.hidden = false;
+  ctlBright();
   $('upd-bar').hidden = true;
   playhint.textContent = `${BACK_HINT} to return to the menu`;
   autoPrev = null;
@@ -1972,6 +2010,9 @@ function startPlay() {
 }
 function showMenu() {
   playing = false;
+  if (locked) setLocked(false, true);
+  playCtl.hidden = true;
+  clearTimeout(ctlTimer);
   autoPrev = null;
   pointers.clear();
   playhint.classList.remove('on');
@@ -1983,6 +2024,7 @@ function showMenu() {
 // Called by the Android Back gesture. Returns true when it handled the back press
 // (false lets the app close).
 window.chromaBack = function () {
+  if (playing && locked) { ctlBright(); return true; }  // locked: Back does nothing
   if (playing) { showMenu(); return true; }
   if (wpOn && whereOpen()) { closeWhere(); return true; }
   if (settingsOpen()) { closeSettings(); return true; }
