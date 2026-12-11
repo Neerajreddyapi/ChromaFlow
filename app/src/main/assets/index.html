@@ -68,7 +68,6 @@ body{background:var(--void);color:var(--fg);font-family:var(--body);-webkit-font
 .where-card{width:100%;max-width:520px;box-sizing:border-box;display:grid;gap:8px;margin:0 12px calc(12px + env(safe-area-inset-bottom,0px));padding:20px 16px 14px;border-radius:24px;background:#151826;border:1px solid var(--line);transform:translateY(0);transition:transform .3s cubic-bezier(.2,.9,.3,1)}
 .where.away .where-card{transform:translateY(40px)}
 .where-card h3{margin:0 4px 8px;font:600 18px/1.3 var(--body)}
-.pintip-text{margin:-2px 4px 10px;font-size:14px;line-height:1.45;color:var(--mute,#aab)}
 .where-card button{display:flex;align-items:center;gap:14px;width:100%;padding:15px 16px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--fg);font:500 16px/1.2 var(--body);text-align:left;cursor:pointer}
 .where-card button:active{background:rgba(255,255,255,.1)}
 .where-card button svg{flex:none;color:var(--muted)}
@@ -156,9 +155,18 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;heigh
 .play-ctl{position:fixed;z-index:6;top:calc(14px + env(safe-area-inset-top,0px));right:calc(14px + env(safe-area-inset-right,0px));display:flex;gap:10px;transition:opacity .6s}
 .play-ctl.faint{opacity:.28}
 .play-ctl button{min-width:44px;height:44px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:rgba(17,19,29,.78);color:var(--fg);font:600 15px/1 var(--body);cursor:pointer}
-.play-ctl #pc-lock{padding:0;width:44px}
+.play-ctl #pc-menu{padding:0;width:44px}
 .play-ctl button svg{width:20px;height:20px}
-.play-ctl button.on{background:var(--fg);color:var(--void)}
+.pmenu{position:fixed;inset:0;z-index:8;display:flex;justify-content:flex-end;background:rgba(0,0,0,.35);transition:opacity .25s,visibility 0s linear 0s}
+.pmenu.away{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,visibility 0s linear .25s}
+.pmenu-card{width:min(420px,92vw);height:100%;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:calc(16px + env(safe-area-inset-top,0px)) 14px calc(20px + env(safe-area-inset-bottom,0px));background:rgba(12,14,22,.92);border-left:1px solid var(--line);transform:translateX(0);transition:transform .3s cubic-bezier(.2,.9,.3,1);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.pmenu.away .pmenu-card{transform:translateX(40px)}
+.pmenu-head{display:flex;align-items:center;justify-content:space-between;margin:0 2px 14px}
+.pmenu-head h3{margin:0;font:600 20px/1.2 var(--body)}
+.pmenu-head button{height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--fg);font:600 15px/1 var(--body)}
+.pmenu label.pm-style{display:grid;gap:8px;margin:0 2px 16px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.pmenu select{appearance:none;-webkit-appearance:none;height:50px;padding:0 44px 0 16px;border-radius:16px;border:1.5px solid var(--line);background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center/20px;color:var(--fg);font:600 17px/1 var(--body);letter-spacing:0;text-transform:none}
+.pmenu .tune{margin-bottom:12px}
 
 button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .nogl{position:fixed;inset:0;z-index:9;display:grid;place-items:center;padding:24px;box-sizing:border-box;text-align:center;background:var(--void)}
@@ -398,21 +406,17 @@ html.native #menu,html.native #playbar,html.native #settings,html.native .upd-ba
     <button type="button" class="where-cancel" id="where-cancel">Cancel</button>
   </div>
 </div>
-<div class="where away" id="pintip" role="dialog" aria-modal="true" aria-labelledby="pintip-title">
-  <div class="where-card">
-    <h3 id="pintip-title">Before you lock</h3>
-    <p class="pintip-text" id="pintip-text"></p>
-    <button type="button" id="pintip-settings">Open phone settings</button>
-    <button type="button" id="pintip-lock">Lock anyway</button>
-    <button type="button" class="where-cancel" id="pintip-cancel">Cancel</button>
+<div class="pmenu away" id="pmenu" role="dialog" aria-modal="true" aria-labelledby="pmenu-title">
+  <div class="pmenu-card" id="pmenu-card">
+    <div class="pmenu-head"><h3 id="pmenu-title">Options</h3><button type="button" id="pmenu-done">Done</button></div>
+    <label class="pm-style">Style<select id="pm-style"></select></label>
   </div>
 </div>
 <div class="toast" id="toast" role="status"></div>
 <div class="upd-bar" id="upd-bar" role="status" hidden><span>Update available</span><button type="button" class="go" id="upd-go">Update</button><button type="button" class="later" id="upd-later">Later</button></div>
 <div class="playhint" id="playhint">Swipe back to return to the menu</div>
 <div class="play-ctl" id="play-ctl" hidden>
-  <button type="button" id="pc-style" aria-label="Next style"><span id="pc-style-name">Neon</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
-  <button type="button" id="pc-lock" aria-label="Lock the screen"></button>
+  <button type="button" id="pc-menu" aria-label="Options"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <button type="button" id="pc-exit">Exit</button>
 </div>
 
@@ -1974,59 +1978,41 @@ if (updAndroid || updIOS) {
 
 /* ---------- Screens ---------- */
 const menu = $('menu'), playbar = $('playbar'), playhint = $('playhint');
-/* ---------- Lock and Exit while playing ---------- */
+/* ---------- Menu and Exit while playing ---------- */
 // Two small buttons in the corner: clear when play starts, faint after a moment.
-// Lock stops swipes from leaving: Back is ignored, Android pins the screen (Home blocked) and
-// iPhone needs two swipes on the home bar. Unlock (or Exit) and Back/Home work again.
-const playCtl = $('play-ctl'), pcLock = $('pc-lock');
-const LOCK_ICON = {
-  off: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg>',
-  on: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
-};
-let locked = false, ctlTimer = 0;
+// The menu button opens a side sheet with a style dropdown, Play options and Fine-tune.
+// Those two sections are the same ones as on the home screen, moved into the sheet while it's open.
+const playCtl = $('play-ctl'), pmenu = $('pmenu'), pmStyle = $('pm-style');
+let ctlTimer = 0;
 function ctlBright() {
   playCtl.classList.remove('faint');
   clearTimeout(ctlTimer);
   ctlTimer = setTimeout(() => playCtl.classList.add('faint'), 1600);
 }
-function setLocked(on, quiet) {
-  locked = on;
-  pcLock.innerHTML = LOCK_ICON[on ? 'on' : 'off'];
-  pcLock.classList.toggle('on', on);
-  pcLock.setAttribute('aria-label', on ? 'Unlock the screen' : 'Lock the screen');
-  if (bridge && bridge.setLocked) bridge.setLocked(on);
-  if (!quiet) toast(on ? 'Locked. Swipes won\u2019t leave. Tap the lock to unlock.' : 'Unlocked');
+STYLES.forEach((st, i) => pmStyle.add(new Option(st.name, i)));
+pmStyle.addEventListener('change', () => selectStyle(+pmStyle.value));
+const pmMoved = ['sec-play', 'tune'].map(id => { const el = $(id); return { el, home: el.parentNode, next: el.nextSibling }; });
+function pmenuOpen() { return !pmenu.classList.contains('away'); }
+function openPmenu() {
+  pmStyle.value = STYLES.indexOf(style);
+  pmMoved.forEach(m => $('pmenu-card').appendChild(m.el));
+  pmenu.classList.remove('away');
+  playCtl.classList.add('faint');
 }
-setLocked(false, true);
-// Some phones lock themselves when an app is unpinned ("Lock device when unpinning").
-// Apps can't change that, so before locking we say so and offer the setting.
-const pinTip = $('pintip');
-function closePinTip() { pinTip.classList.add('away'); }
-function lockWithTip() {
-  const r = bridge && bridge.pinLocksPhone ? String(bridge.pinLocksPhone()) : '0';
-  let seen = false;
-  try { seen = localStorage.getItem('cf-pintip') === '1'; } catch (e) {}
-  if (r === '0' || (r === '?' && seen)) { setLocked(true); return; }
-  $('pintip-text').textContent = r === '1'
-    ? 'Your phone is set to lock itself when you unlock (unpin) an app. To unlock straight back to Chroma Flow, turn off \u201cLock device when unpinning\u201d (or \u201cAsk for PIN before unpinning\u201d) in your phone\u2019s Settings (usually Security \u2192 App pinning).'
-    : 'On some phones, unlocking locks the phone too. If that happens, turn off \u201cLock device when unpinning\u201d (or \u201cAsk for PIN before unpinning\u201d) in your phone\u2019s Settings (usually Security \u2192 App pinning).';
-  pinTip.classList.remove('away');
-}
-$('pintip-settings').addEventListener('click', () => { closePinTip(); if (bridge.openPinSettings) bridge.openPinSettings(); });
-$('pintip-lock').addEventListener('click', () => { closePinTip(); try { localStorage.setItem('cf-pintip', '1'); } catch (e) {} setLocked(true); ctlBright(); });
-$('pintip-cancel').addEventListener('click', closePinTip);
-pcLock.addEventListener('click', () => { if (locked) setLocked(false); else lockWithTip(); ctlBright(); });
-$('pc-style').addEventListener('click', () => {
-  selectStyle((STYLES.indexOf(style) + 1) % STYLES.length);
-  $('pc-style-name').textContent = style.name;
+function closePmenu() {
+  if (!pmenuOpen()) return;
+  pmenu.classList.add('away');
+  pmMoved.forEach(m => m.home.insertBefore(m.el, m.next));
   ctlBright();
-});
-$('pc-exit').addEventListener('click', () => { if (locked) setLocked(false, true); showMenu(); });
+}
+$('pc-menu').addEventListener('click', openPmenu);
+$('pmenu-done').addEventListener('click', closePmenu);
+pmenu.addEventListener('click', e => { if (e.target === pmenu) closePmenu(); });
+$('pc-exit').addEventListener('click', showMenu);
 
 function startPlay() {
   playing = true;
   playCtl.hidden = false;
-  $('pc-style-name').textContent = style.name;
   ctlBright();
   $('upd-bar').hidden = true;
   playhint.textContent = `${BACK_HINT} to return to the menu`;
@@ -2045,7 +2031,7 @@ function startPlay() {
 }
 function showMenu() {
   playing = false;
-  if (locked) setLocked(false, true);
+  closePmenu();
   playCtl.hidden = true;
   clearTimeout(ctlTimer);
   autoPrev = null;
@@ -2059,7 +2045,7 @@ function showMenu() {
 // Called by the Android Back gesture. Returns true when it handled the back press
 // (false lets the app close).
 window.chromaBack = function () {
-  if (playing && locked) { ctlBright(); return true; }  // locked: Back does nothing
+  if (pmenuOpen()) { closePmenu(); return true; }
   if (playing) { showMenu(); return true; }
   if (wpOn && whereOpen()) { closeWhere(); return true; }
   if (settingsOpen()) { closeSettings(); return true; }

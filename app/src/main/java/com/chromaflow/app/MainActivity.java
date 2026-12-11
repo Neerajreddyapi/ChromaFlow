@@ -220,47 +220,6 @@ public class MainActivity extends Activity {
     }
 
     private class Bridge {
-        /**
-         * Lock while playing: pins the screen (Android's screen pinning), so the Home and recents
-         * gestures can't leave the app; the page ignores Back while locked. Android may ask
-         * "Pin app?" the first time. Unlocking unpins.
-         */
-        @JavascriptInterface
-        public void setLocked(boolean on) {
-            runOnUiThread(() -> {
-                try {
-                    android.app.ActivityManager am = getSystemService(android.app.ActivityManager.class);
-                    boolean pinned = am != null && am.getLockTaskModeState() != android.app.ActivityManager.LOCK_TASK_MODE_NONE;
-                    if (on && !pinned) startLockTask();
-                    else if (!on && pinned) stopLockTask();
-                } catch (Exception ignored) {
-                    // Pinning is turned off on this phone, or it was already unpinned.
-                }
-            });
-        }
-
-        /** "1" if the phone locks itself when an app is unpinned, "0" if not, "?" if Android won't say. */
-        @JavascriptInterface
-        public String pinLocksPhone() {
-            try {
-                return android.provider.Settings.Secure.getInt(getContentResolver(), "lock_to_app_exit_locked") != 0 ? "1" : "0";
-            } catch (Exception e) {
-                return "?";
-            }
-        }
-
-        /** Opens the phone's app pinning settings (or Security settings if that page isn't there). */
-        @JavascriptInterface
-        public void openPinSettings() {
-            runOnUiThread(() -> {
-                try {
-                    startActivity(new Intent("android.settings.SCREEN_PINNING_SETTINGS"));
-                } catch (Exception e) {
-                    try { startActivity(new Intent(android.provider.Settings.ACTION_SECURITY_SETTINGS)); } catch (Exception ignored) { }
-                }
-            });
-        }
-
         /** The installed version, e.g. "1.3.5". */
         @JavascriptInterface
         public String appVersion() { return Updates.version(MainActivity.this); }
