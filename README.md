@@ -32,7 +32,7 @@ There are no APK or IPA downloads on GitHub. Please install Chroma Flow from the
 
 - **10 styles:** Neon, Smoke, Ocean, Waves, Fire, Ink, Aurora, Lava, Galaxy and Chrome, each with its own look (glow, heat, ripples, liquid metal, ink on paper, water with caustics).
 - **Your colors:** use the style's palette, a rainbow, or pick four of your own plus the background.
-- **Play mode:** a bare full-screen canvas with nothing on top. Mirror, 4-way and kaleidoscope symmetry, tilt your phone to pour, auto-stir, tap to splash.
+- **Play mode:** a full-screen canvas with just a small menu button and Exit in the corner, which fade so they stay out of the way. The menu changes the style, colors, Play options and Fine-tune without leaving the fluid. Mirror, 4-way and kaleidoscope symmetry, tilt your phone to pour, auto-stir, tap to splash.
 - **Live wallpaper:** put any style on your home and lock screen, with its own colors, symmetry, quality and smoothness. On the home screen it stirs itself while you're not touching it and follows your finger when you swipe; on the lock screen it always stirs itself.
 - **Fine-tune each style:** brightness, color intensity, glow, swirl, how long color lasts, brush size and more. Each style remembers its own settings.
 - **Private by design:** no internet permission, no permissions at all, no ads, no tracking.
