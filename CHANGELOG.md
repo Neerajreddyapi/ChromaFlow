@@ -2,6 +2,14 @@
 
 All notable changes to Chroma Flow are listed here. Versions follow `versionName` in `app/build.gradle.kts`.
 
+## [1.3.7] - 2026-12-11
+
+### Added
+- **Menu while playing**: a menu button and an Exit button sit in the corner while you play (clear at first, then faint). The menu opens the style cards with their colors, Colors, Play options and Fine-tune without leaving the fluid.
+
+### Changed
+- iPhone: if a device can't start the fluid graphics, the app now says so instead of reloading over and over.
+
 ## [1.3.6] - 2026-12-01
 
 Chroma Flow is now on Google Play for everyone (2 December 2026).
