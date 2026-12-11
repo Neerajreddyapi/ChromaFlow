@@ -68,6 +68,7 @@ body{background:var(--void);color:var(--fg);font-family:var(--body);-webkit-font
 .where-card{width:100%;max-width:520px;box-sizing:border-box;display:grid;gap:8px;margin:0 12px calc(12px + env(safe-area-inset-bottom,0px));padding:20px 16px 14px;border-radius:24px;background:#151826;border:1px solid var(--line);transform:translateY(0);transition:transform .3s cubic-bezier(.2,.9,.3,1)}
 .where.away .where-card{transform:translateY(40px)}
 .where-card h3{margin:0 4px 8px;font:600 18px/1.3 var(--body)}
+.pintip-text{margin:-2px 4px 10px;font-size:14px;line-height:1.45;color:var(--mute,#aab)}
 .where-card button{display:flex;align-items:center;gap:14px;width:100%;padding:15px 16px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--fg);font:500 16px/1.2 var(--body);text-align:left;cursor:pointer}
 .where-card button:active{background:rgba(255,255,255,.1)}
 .where-card button svg{flex:none;color:var(--muted)}
@@ -154,7 +155,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;heigh
 .playhint.on{opacity:1}
 .play-ctl{position:fixed;z-index:6;top:calc(14px + env(safe-area-inset-top,0px));right:calc(14px + env(safe-area-inset-right,0px));display:flex;gap:10px;transition:opacity .6s}
 .play-ctl.faint{opacity:.28}
-.play-ctl button{width:44px;height:44px;display:grid;place-items:center;padding:0;border-radius:50%;border:1px solid var(--line);background:rgba(17,19,29,.78);color:var(--fg);cursor:pointer}
+.play-ctl button{min-width:44px;height:44px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:rgba(17,19,29,.78);color:var(--fg);font:600 15px/1 var(--body);cursor:pointer}
+.play-ctl #pc-lock{padding:0;width:44px}
 .play-ctl button svg{width:20px;height:20px}
 .play-ctl button.on{background:var(--fg);color:var(--void)}
 
@@ -396,12 +398,22 @@ html.native #menu,html.native #playbar,html.native #settings,html.native .upd-ba
     <button type="button" class="where-cancel" id="where-cancel">Cancel</button>
   </div>
 </div>
+<div class="where away" id="pintip" role="dialog" aria-modal="true" aria-labelledby="pintip-title">
+  <div class="where-card">
+    <h3 id="pintip-title">Before you lock</h3>
+    <p class="pintip-text" id="pintip-text"></p>
+    <button type="button" id="pintip-settings">Open phone settings</button>
+    <button type="button" id="pintip-lock">Lock anyway</button>
+    <button type="button" class="where-cancel" id="pintip-cancel">Cancel</button>
+  </div>
+</div>
 <div class="toast" id="toast" role="status"></div>
 <div class="upd-bar" id="upd-bar" role="status" hidden><span>Update available</span><button type="button" class="go" id="upd-go">Update</button><button type="button" class="later" id="upd-later">Later</button></div>
 <div class="playhint" id="playhint">Swipe back to return to the menu</div>
 <div class="play-ctl" id="play-ctl" hidden>
+  <button type="button" id="pc-style" aria-label="Next style"><span id="pc-style-name">Neon</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
   <button type="button" id="pc-lock" aria-label="Lock the screen"></button>
-  <button type="button" id="pc-exit" aria-label="Exit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <button type="button" id="pc-exit">Exit</button>
 </div>
 
 <div class="nogl" id="nogl" hidden><p><b>Can't start the fluid</b>This phone's browser engine didn't give us WebGL with half-float textures. Update "Android System WebView" from the Play Store and try again.</p></div>
@@ -1986,12 +1998,35 @@ function setLocked(on, quiet) {
   if (!quiet) toast(on ? 'Locked. Swipes won\u2019t leave. Tap the lock to unlock.' : 'Unlocked');
 }
 setLocked(false, true);
-pcLock.addEventListener('click', () => { setLocked(!locked); ctlBright(); });
+// Some phones lock themselves when an app is unpinned ("Lock device when unpinning").
+// Apps can't change that, so before locking we say so and offer the setting.
+const pinTip = $('pintip');
+function closePinTip() { pinTip.classList.add('away'); }
+function lockWithTip() {
+  const r = bridge && bridge.pinLocksPhone ? String(bridge.pinLocksPhone()) : '0';
+  let seen = false;
+  try { seen = localStorage.getItem('cf-pintip') === '1'; } catch (e) {}
+  if (r === '0' || (r === '?' && seen)) { setLocked(true); return; }
+  $('pintip-text').textContent = r === '1'
+    ? 'Your phone is set to lock itself when you unlock (unpin) an app. To unlock straight back to Chroma Flow, turn off \u201cLock device when unpinning\u201d (or \u201cAsk for PIN before unpinning\u201d) in your phone\u2019s Settings (usually Security \u2192 App pinning).'
+    : 'On some phones, unlocking locks the phone too. If that happens, turn off \u201cLock device when unpinning\u201d (or \u201cAsk for PIN before unpinning\u201d) in your phone\u2019s Settings (usually Security \u2192 App pinning).';
+  pinTip.classList.remove('away');
+}
+$('pintip-settings').addEventListener('click', () => { closePinTip(); if (bridge.openPinSettings) bridge.openPinSettings(); });
+$('pintip-lock').addEventListener('click', () => { closePinTip(); try { localStorage.setItem('cf-pintip', '1'); } catch (e) {} setLocked(true); ctlBright(); });
+$('pintip-cancel').addEventListener('click', closePinTip);
+pcLock.addEventListener('click', () => { if (locked) setLocked(false); else lockWithTip(); ctlBright(); });
+$('pc-style').addEventListener('click', () => {
+  selectStyle((STYLES.indexOf(style) + 1) % STYLES.length);
+  $('pc-style-name').textContent = style.name;
+  ctlBright();
+});
 $('pc-exit').addEventListener('click', () => { if (locked) setLocked(false, true); showMenu(); });
 
 function startPlay() {
   playing = true;
   playCtl.hidden = false;
+  $('pc-style-name').textContent = style.name;
   ctlBright();
   $('upd-bar').hidden = true;
   playhint.textContent = `${BACK_HINT} to return to the menu`;
